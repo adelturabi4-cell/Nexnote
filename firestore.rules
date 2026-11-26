@@ -1,0 +1,121 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owns(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid}/notes/{noteId} {
+      allow read, delete: if owns(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly([
+          'id', 'title', 'content', 'category', 'color',
+          'updatedAt', 'favorite', 'pinned', 'archived', 'trashed',
+          'notebookId', 'createdAt', 'coverImage', 'tags', 'background'
+        ])
+        && request.resource.data.id == noteId
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 240
+        && request.resource.data.content is string
+        && request.resource.data.content.size() <= 100000
+        && request.resource.data.category in ['Personal', 'Work', 'Study', 'Ideas']
+        && request.resource.data.color is string
+        && request.resource.data.updatedAt is string
+        && request.resource.data.favorite is bool
+        && request.resource.data.pinned is bool
+        && request.resource.data.archived is bool
+        && (!('trashed' in request.resource.data) || request.resource.data.trashed is bool)
+        && (!('notebookId' in request.resource.data) || request.resource.data.notebookId is string)
+        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt is string)
+        && (!('coverImage' in request.resource.data) || (request.resource.data.coverImage is string && request.resource.data.coverImage.size() <= 2048))
+        && (!('background' in request.resource.data) || (request.resource.data.background is string && request.resource.data.background.matches('^#[0-9a-fA-F]{6}$')))
+        && (!('tags' in request.resource.data) || (request.resource.data.tags is list && request.resource.data.tags.size() <= 30));
+    }
+
+    match /users/{uid}/notebooks/{notebookId} {
+      allow read, delete: if owns(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly(['id', 'name', 'parentId', 'color'])
+        && request.resource.data.id == notebookId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && (!('parentId' in request.resource.data) || request.resource.data.parentId is string)
+        && (!('color' in request.resource.data) || request.resource.data.color.matches('^#[0-9a-fA-F]{6}$'));
+    }
+
+    match /users/{uid}/templates/{templateId} {
+      allow read, delete: if owns(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly(['id', 'name', 'title', 'content', 'category'])
+        && request.resource.data.id == templateId
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 240
+        && request.resource.data.content is string
+        && request.resource.data.content.size() <= 100000
+        && request.resource.data.category in ['Personal', 'Work', 'Study', 'Ideas'];
+    }
+
+    match /users/{uid}/tasks/{taskId} {
+      allow read, delete: if owns(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly([
+          'id', 'title', 'dueDate', 'priority', 'completed'
+        ])
+        && request.resource.data.id == taskId
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 300
+        && request.resource.data.dueDate is string
+        && request.resource.data.priority in ['Low', 'Medium', 'High', 'Urgent']
+        && request.resource.data.completed is bool;
+    }
+
+    match /users/{uid}/calendarEvents/{eventId} {
+      allow read, delete: if owns(uid);
+      allow create, update: if owns(uid)
+        && request.resource.data.keys().hasOnly([
+          'id', 'title', 'description', 'startAt', 'endAt', 'allDay', 'location',
+          'category', 'color', 'priority', 'recurrence', 'reminderMinutes',
+          'noteId', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.id == eventId
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 240
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 4000
+        && request.resource.data.startAt is string
+        && request.resource.data.startAt.size() <= 32
+        && request.resource.data.endAt is string
+        && request.resource.data.endAt.size() <= 32
+        && request.resource.data.allDay is bool
+        && request.resource.data.location is string
+        && request.resource.data.location.size() <= 240
+        && request.resource.data.category is string
+        && request.resource.data.category.size() > 0
+        && request.resource.data.category.size() <= 80
+        && request.resource.data.color.matches('^#[0-9a-fA-F]{6}$')
+        && request.resource.data.priority in ['Low', 'Medium', 'High', 'Urgent']
+        && request.resource.data.recurrence in ['none', 'daily', 'weekly', 'monthly', 'yearly']
+        && request.resource.data.reminderMinutes is int
+        && request.resource.data.reminderMinutes >= 0
+        && request.resource.data.reminderMinutes <= 40320
+        && (!('noteId' in request.resource.data) || request.resource.data.noteId is string)
+        && request.resource.data.createdAt is string
+        && request.resource.data.updatedAt is string;
+    }
+
+    match /users/{uid}/aiUsage/{period} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

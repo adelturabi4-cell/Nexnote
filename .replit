@@ -1,0 +1,12 @@
+entrypoint = "src/app/page.tsx"
+modules = ["nodejs-22"]
+run = "npm run dev -- --hostname 0.0.0.0 --port 3000"
+
+[deployment]
+deploymentTarget = "cloudrun"
+build = "npm ci && npm run build"
+run = "npm run start -- --hostname 0.0.0.0 --port 3000"
+
+[[ports]]
+localPort = 3000
+externalPort = 80
